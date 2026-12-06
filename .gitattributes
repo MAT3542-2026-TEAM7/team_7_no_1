@@ -1,0 +1,8 @@
+# Thống nhất xuống dòng LF cho mọi tệp văn bản (tránh diff "sửa cả tệp" giữa Windows và máy khác)
+* text=auto eol=lf
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary

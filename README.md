@@ -1,0 +1,57 @@
+# Team 7 — No1 Quản lý mượn và trả thiết bị
+
+Đồ án cuối kỳ: hệ thống cho giáo viên (user) mượn / trả thiết bị và cho admin quản lý phòng học, loại thiết bị, thiết bị, lịch sử mượn và tài khoản.
+**Kiến trúc:** Vue 3 (`final-frontend`) gọi API PHP (`final-api`, xây trên bộ khung của giảng viên), dữ liệu lưu trong MySQL.
+
+| Vai | Thành viên | MSSV | GitHub |
+|---|---|---|---|
+| A — Tài khoản & phân quyền | **Hoàng** | 22001584 | [hoangdoanhus](https://github.com/hoangdoanhus) |
+| B — Phòng học, thiết bị & lịch sử (admin) | **Dũng** | 23001846 | [Terivn](https://github.com/Terivn) |
+| C — Loại thiết bị & mượn / trả | **Phát** | 23001912 | [phatelab](https://github.com/phatelab) |
+
+## Tài liệu
+
+- [docs/KE_HOACH.md](docs/KE_HOACH.md): kế hoạch 5 tuần, mốc T2 / T4 / T5, checklist
+- [docs/PHAN_CONG.md](docs/PHAN_CONG.md): bảng phân công A / B / C
+- [docs/QUY_UOC.md](docs/QUY_UOC.md): quy ước Git, tên tệp, API, Vue
+
+Đề bài gồm đặc tả `No1_muon_tra_thiet_bi.md`, giao diện mẫu `No1_muon_tra_thiet_bi.html` và bảng chia việc `assigne_list.md`. Đây là tài liệu của giảng viên nên không đưa lên repo. Mỗi thành viên đặt bản sao vào `docs/de-bai/` trên máy mình; thư mục này đã có trong `.gitignore`.
+
+## Cấu trúc
+
+```
+final-api/          API PHP (bộ khung giảng viên + phần nhóm viết)
+  app/common/       db.php, api.php (khung) · auth.php, mail.php, upload.php (nhóm)
+  app/controller/   endpoint
+  app/model/        truy vấn DB
+  web/              ảnh upload: avatar/, device/, borrow/
+  batch/            chương trình cron (Nâng cao)
+final-frontend/     Vue 3.5 + Vite + vue-router
+database/           schema.sql + seed/ (dữ liệu mẫu)
+docs/               kế hoạch, phân công, quy ước (de-bai/ chỉ có trên máy từng người)
+```
+
+## Cài và chạy
+
+Yêu cầu: PHP 8.6.x, MySQL/MariaDB, Node 26.14.0 (xem `.nvmrc`).
+
+```bash
+# 1) Tạo DB và nạp dữ liệu mẫu
+mysql -u root < database/schema.sql
+for f in database/seed/*.sql; do mysql -u root final_course < "$f"; done
+
+# 2) Chạy API (cửa sổ terminal 1)
+cd final-api
+php -S localhost:8000
+
+# 3) Chạy giao diện (cửa sổ terminal 2)
+cd final-frontend
+npm install
+npm run dev          # mở http://localhost:5173
+```
+
+> Luôn mở bằng `localhost` ở cả hai phía, không dùng `127.0.0.1`, để cookie đăng nhập hoạt động.
+
+## Tài khoản demo
+
+_(Bổ sung sau khi có dữ liệu mẫu: admin, user hoạt động, user bị khóa, user chưa kích hoạt.)_

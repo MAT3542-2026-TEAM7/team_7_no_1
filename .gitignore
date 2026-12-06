@@ -1,0 +1,30 @@
+# ---- Node / Vue ----
+node_modules/
+final-frontend/dist/
+.env.local
+.env.*.local
+npm-debug.log*
+
+# ---- PHP: cấu hình riêng từng máy (mật khẩu SMTP...) — KHÔNG commit ----
+final-api/app/common/config.local.php
+
+# ---- Ảnh người dùng upload: chỉ giữ thư mục (.gitkeep) và ảnh mẫu (sample_*) ----
+final-api/web/avatar/*
+final-api/web/device/*
+final-api/web/borrow/*
+!final-api/web/*/.gitkeep
+!final-api/web/*/sample_*
+
+# ---- Tài liệu đề bài của giảng viên: mỗi người tự để bản sao trên máy, không đưa lên repo ----
+docs/de-bai/
+
+# ---- Nhật ký batch ----
+final-api/batch/log/*.log
+
+# ---- Editor / hệ điều hành ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
