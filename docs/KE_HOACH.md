@@ -47,9 +47,9 @@ Ký hiệu người phụ trách: **(A) = Hoàng**, **(B) = Dũng**, **(C) = Ph�
 
 **Việc cá nhân:**
 
-- [ ] (A) `app/common/auth.php`: `require_admin()`, `require_user()` (đọc lại `users.status` mỗi request). Xong **giữa tuần 1**, vì mọi API đều cần
-- [ ] (A) API đăng nhập / đăng xuất / lấy phiên hiện tại. Đăng nhập theo đúng thứ tự: tìm bảng `users` trước rồi mới đến `admins`
-- [ ] (A) Màn hình Đăng nhập (Vue)
+- [x] (A) `app/common/auth.php`: `require_admin()`, `require_user()` (đọc lại `users.status` mỗi request). Xong **giữa tuần 1**, vì mọi API đều cần
+- [x] (A) API đăng nhập / đăng xuất / lấy phiên hiện tại. Đăng nhập theo đúng thứ tự: tìm bảng `users` trước rồi mới đến `admins`
+- [x] (A) Màn hình Đăng nhập (Vue)
 - [ ] (C) `final-frontend/src/services/api.js`: gọi API, gửi kèm cookie, chuyển về `/login` khi nhận 401/403. Làm ngay buổi 1 vì cả nhóm cần
 - [ ] (C) Seed `device_types` cho B dùng. No5 Loại thiết bị > tìm kiếm (API + Vue)
 - [ ] (B) Seed `classrooms` / `devices` cho C dùng. No2 Phòng học > tìm kiếm (API + Vue, lọc tòa nhà + từ khóa, phân trang 10/20, xóa có kiểm tra ràng buộc)
