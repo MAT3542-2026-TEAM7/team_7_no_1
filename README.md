@@ -54,4 +54,14 @@ npm run dev          # mở http://localhost:5173
 
 ## Tài khoản demo
 
-_(Bổ sung sau khi có dữ liệu mẫu: admin, user hoạt động, user bị khóa, user chưa kích hoạt.)_
+Ô "Người dùng" ở màn hình Đăng nhập nhận email (user) hoặc login id (admin).
+
+| Tài khoản | Mật khẩu | Ghi chú |
+|---|---|---|
+| `admin001` | `admin123` | Admin |
+| `admin002` | `admin123` | Admin chưa kích hoạt, không đăng nhập được |
+| `user01@example.com`, `user02@example.com` | `teacher123` | User hoạt động |
+| `user03@example.com` | `teacher123` | User hoạt động, đang yêu cầu cấp lại mật khẩu |
+| `user04@example.com` | `teacher123` | User bị khóa |
+| `user05@example.com` | `teacher123` | User chưa kích hoạt, link kích hoạt còn hạn |
+| `user06@example.com` | `teacher123` | User chưa kích hoạt quá 24 giờ |
