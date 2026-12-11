@@ -29,6 +29,7 @@ Chỉ người sở hữu được sửa tệp đó. Nếu cần thay đổi t�
 | `database/seed/01_admins_users.sql` · `02_device_types.sql` · `03_classrooms_devices.sql` · `04_transactions.sql` | A · C · B · C |
 | `final-frontend/src/services/api.js` | C |
 | Header Vue (`src/components/AppHeader.vue`) | B |
+| CSS chung `final-frontend/src/assets/main.css` (import trong `main.js`) | Cả nhóm dùng chung. Thêm hoặc sửa thì báo cả nhóm |
 | `final-frontend/src/router/routes-a.js` / `routes-b.js` / `routes-c.js` | A / B / C |
 
 ### Tên endpoint và route
@@ -73,6 +74,7 @@ Mỗi endpoint là một tệp controller (đúng kiểu mẫu `announcement.php
 - Mọi lời gọi API đi qua `src/services/api.js`, với `credentials: 'include'` để gửi kèm cookie session.
 - Chặn route ở router chỉ để giao diện dễ dùng hơn. **Kiểm tra quyền thật nằm ở PHP.**
 - Không dùng `v-html` với dữ liệu người dùng nhập.
+- Giao diện theo trang mẫu của đề. Lớp dùng chung (`.blk`, `.fr`/`.ctl`, `.btn`/`.btns`, `table.lst`, `.field-error`, `.alert`…) lấy từ `src/assets/main.css`; style chỉ một màn dùng thì viết trong `<style scoped>` của màn đó, không tạo thêm tệp CSS toàn cục.
 - Thông báo lỗi lấy từ `errors` của API, hiển thị ngay trên / dưới ô nhập tương ứng.
 
 ## 5. Môi trường (yêu cầu chung của môn)
