@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { ApiError } from '@/services/api.js'
 
@@ -13,7 +13,14 @@ const pagination = ref({ total: 0, total_pages: 1 })
 const loading = ref(false)
 const message = ref('')
 
-const foundLabel = computed(() => `Số loại thiết bị tìm thấy: ${pagination.value.total}`)
+// Hết phiên hoặc không phải admin: về màn hình ĐĂNG NHẬP. Lỗi khác hiện ngay trên trang.
+function handleError(error) {
+  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+    router.push('/login')
+    return
+  }
+  message.value = error instanceof ApiError ? error.message : 'Có lỗi xảy ra, vui lòng thử lại.'
+}
 
 async function load() {
   loading.value = true
@@ -27,7 +34,7 @@ async function load() {
     items.value = data.items
     pagination.value = data.pagination
   } catch (error) {
-    message.value = error instanceof ApiError ? error.message : 'Có lỗi xảy ra, vui lòng thử lại.'
+    handleError(error)
   } finally {
     loading.value = false
   }
@@ -51,7 +58,7 @@ async function remove(item) {
     await api.delete('device_types.php', { id: item.id })
     await load()
   } catch (error) {
-    message.value = error instanceof ApiError ? error.message : 'Có lỗi xảy ra, vui lòng thử lại.'
+    handleError(error)
   }
 }
 
@@ -59,50 +66,96 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="device-types">
-    <section class="blk">
-      <h1>LOẠI THIẾT BỊ &gt; TÌM KIẾM</h1>
-      <button class="btn" type="button" @click="router.push('/admin/device-types/new')">Đăng ký loại thiết bị</button>
-    </section>
+  <main class="page">
+    <div class="blk">
+      <h3>LOẠI THIẾT BỊ &gt; TÌM KIẾM</h3>
 
-    <form class="filters blk" @submit.prevent="search">
-      <label class="fr">
-        Từ khóa
-        <input class="ctl" v-model="keyword" placeholder="Mã hoặc tên loại thiết bị" />
-      </label>
-      <button class="btn" type="submit">Tìm kiếm</button>
-      <label class="fr">
-        Hiển thị
-        <select class="ctl" v-model.number="perPage" @change="changePerPage">
-          <option :value="10">10 dòng</option>
-          <option :value="20">20 dòng</option>
-        </select>
-      </label>
-    </form>
+      <form @submit.prevent="search">
+        <div class="fr">
+          <label for="keyword">Từ khóa</label>
+          <div class="ctl">
+            <input id="keyword" v-model="keyword" type="text">
+          </div>
+        </div>
+        <div class="btns">
+          <button type="submit" class="btn pri">Tìm kiếm</button>
+          <button type="button" class="btn" @click="router.push('/admin/device-types/new')">Thêm mới</button>
+        </div>
+      </form>
 
-    <p class="found">{{ foundLabel }}</p>
-    <p v-if="message" class="field-error" role="alert">{{ message }}</p>
-    <p v-if="loading">Đang tải...</p>
-    <table v-else class="lst">
-      <thead><tr><th>STT</th><th>Mã loại</th><th>Tên loại</th><th>Giờ mượn tối đa</th><th>Số thiết bị</th><th>Thao tác</th></tr></thead>
-      <tbody>
-        <tr v-for="(item, index) in items" :key="item.id">
-          <td>{{ (pagination.page - 1) * pagination.per_page + index + 1 }}</td>
-          <td>{{ item.code }}</td><td>{{ item.name }}</td><td>{{ item.max_hours }}</td><td>{{ item.device_count }}</td>
-          <td class="btns"><button class="btn" type="button" @click="remove(item)">Xóa</button><button class="btn" type="button" disabled title="Chức năng sửa có ở mốc T4">Sửa</button></td>
-        </tr>
-        <tr v-if="items.length === 0"><td colspan="6">Không có loại thiết bị phù hợp.</td></tr>
-      </tbody>
-    </table>
+      <div v-if="message" class="alert error">{{ message }}</div>
 
-    <nav v-if="pagination.total_pages > 1" aria-label="Phân trang">
-      <button class="btn" type="button" :disabled="page <= 1" @click="page--; load()">Trước</button>
-      <span>Trang {{ pagination.page }} / {{ pagination.total_pages }}</span>
-      <button class="btn" type="button" :disabled="page >= pagination.total_pages" @click="page++; load()">Sau</button>
-    </nav>
+      <div class="cnt">
+        <p class="count">Số loại thiết bị tìm thấy: {{ pagination.total }}</p>
+        <label>
+          Số dòng / trang
+          <select v-model.number="perPage" @change="changePerPage">
+            <option :value="10">10</option>
+            <option :value="20">20</option>
+          </select>
+        </label>
+      </div>
+
+      <p v-if="loading" class="msg">Đang tải...</p>
+      <table v-else class="lst">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Mã loại</th>
+            <th>Tên loại</th>
+            <th>Giờ mượn tối đa</th>
+            <th>Số thiết bị</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(item, index) in items" :key="item.id">
+            <td>{{ (pagination.page - 1) * pagination.per_page + index + 1 }}</td>
+            <td>{{ item.code }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.max_hours }}</td>
+            <td>{{ item.device_count }}</td>
+            <td class="act">
+              <button type="button" class="btn" @click="remove(item)">Xóa</button>
+              <button type="button" class="btn" disabled title="Chức năng sửa có ở mốc T4">Sửa</button>
+            </td>
+          </tr>
+          <tr v-if="items.length === 0">
+            <td colspan="6">Không có loại thiết bị phù hợp.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div v-if="pagination.total_pages > 1" class="btns">
+        <button type="button" class="btn" :disabled="page <= 1" @click="page--; load()">Trước</button>
+        <span>Trang {{ pagination.page }} / {{ pagination.total_pages }}</span>
+        <button type="button" class="btn" :disabled="page >= pagination.total_pages" @click="page++; load()">Sau</button>
+      </div>
+    </div>
   </main>
 </template>
 
 <style scoped>
-.device-types { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; } .blk, .filters, nav, .btns { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; } .blk h1 { margin-right: auto; } .fr { display: grid; gap: .35rem; } .ctl, .btn { padding: .45rem .65rem; } table { width: 100%; border-collapse: collapse; margin-top: 1rem; } th, td { border: 1px solid #ccc; padding: .55rem; text-align: left; } .found { font-weight: 600; } .field-error { color: #b00020; } nav { margin-top: 1rem; align-items: center; }
+/* Style chung lấy từ src/assets/main.css; ở đây chỉ bố cục riêng của màn này. */
+.page {
+  max-width: 1100px;
+  margin: 20px auto;
+  padding: 0 16px;
+}
+.cnt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cnt label {
+  font-size: 13px;
+}
+.cnt select {
+  width: auto;
+  margin-left: 6px;
+}
+.btns span {
+  align-self: center;
+  font-size: 13px;
+}
 </style>
