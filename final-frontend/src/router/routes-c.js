@@ -1,4 +1,8 @@
 // C — Loại thiết bị & mượn / trả.
-// Dự kiến: /admin/device-types, /admin/device-types/new, /admin/device-types/:id/edit,
-//          /user/devices, /user/devices/:id/borrow, /user/devices/:id/return
-export default []
+import DeviceTypesListView from '@/views/admin/DeviceTypesListView.vue'
+import DeviceTypeCreateView from '@/views/admin/DeviceTypeCreateView.vue'
+
+export default [
+  { path: '/admin/device-types', name: 'admin-device-types', component: DeviceTypesListView, meta: { requiresAdmin: true } },
+  { path: '/admin/device-types/new', name: 'admin-device-types-new', component: DeviceTypeCreateView, meta: { requiresAdmin: true } },
+]

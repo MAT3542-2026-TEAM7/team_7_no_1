@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+
+class DeviceTypesModel
+{
+    public function __construct(private PDO $db)
+    {
+    }
+
+    public function search(string $keyword, array $pagination): array
+    {
+        $pattern = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $keyword) . '%';
+        $where = " WHERE dt.code LIKE :keyword_code ESCAPE '!' OR dt.name LIKE :keyword_name ESCAPE '!'";
+
+        $count = $this->db->prepare('SELECT COUNT(*) FROM device_types dt' . $where);
+        $count->execute(['keyword_code' => $pattern, 'keyword_name' => $pattern]);
+        $total = (int) $count->fetchColumn();
+
+        $statement = $this->db->prepare(
+            'SELECT dt.id, dt.code, dt.name, dt.max_hours, dt.description, dt.created, dt.updated, '
+            . 'COUNT(d.id) AS device_count FROM device_types dt '
+            . 'LEFT JOIN devices d ON d.device_type_id = dt.id'
+            . $where . ' GROUP BY dt.id, dt.code, dt.name, dt.max_hours, dt.description, dt.created, dt.updated '
+            . 'ORDER BY dt.id DESC LIMIT :limit OFFSET :offset'
+        );
+        $statement->bindValue(':keyword_code', $pattern, PDO::PARAM_STR);
+        $statement->bindValue(':keyword_name', $pattern, PDO::PARAM_STR);
+        $statement->bindValue(':limit', $pagination['per_page'], PDO::PARAM_INT);
+        $statement->bindValue(':offset', $pagination['offset'], PDO::PARAM_INT);
+        $statement->execute();
+
+        return [
+            'items' => array_map([$this, 'normalize'], $statement->fetchAll()),
+            'pagination' => [
+                'page' => $pagination['page'],
+                'per_page' => $pagination['per_page'],
+                'total' => $total,
+                'total_pages' => max(1, (int) ceil($total / $pagination['per_page'])),
+            ],
+        ];
+    }
+
+    public function existsByCodeOrName(string $code, string $name): array
+    {
+        $statement = $this->db->prepare('SELECT code, name FROM device_types WHERE code = :code OR name = :name');
+        $statement->execute(['code' => $code, 'name' => $name]);
+        return $statement->fetchAll();
+    }
+
+    public function create(array $data): array
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO device_types (code, name, max_hours, description) VALUES (:code, :name, :max_hours, :description)'
+        );
+        $statement->execute($data);
+        return $this->find((int) $this->db->lastInsertId());
+    }
+
+    public function delete(int $id): bool
+    {
+        $statement = $this->db->prepare('DELETE FROM device_types WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        return $statement->rowCount() > 0;
+    }
+
+    public function countDevices(int $id): int
+    {
+        $statement = $this->db->prepare('SELECT COUNT(*) FROM devices WHERE device_type_id = :id');
+        $statement->execute(['id' => $id]);
+        return (int) $statement->fetchColumn();
+    }
+
+    private function find(int $id): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT dt.id, dt.code, dt.name, dt.max_hours, dt.description, dt.created, dt.updated, '
+            . 'COUNT(d.id) AS device_count FROM device_types dt LEFT JOIN devices d ON d.device_type_id = dt.id '
+            . 'WHERE dt.id = :id GROUP BY dt.id, dt.code, dt.name, dt.max_hours, dt.description, dt.created, dt.updated'
+        );
+        $statement->execute(['id' => $id]);
+        return $this->normalize($statement->fetch());
+    }
+
+    private function normalize(array $row): array
+    {
+        $row['id'] = (int) $row['id'];
+        $row['max_hours'] = (int) $row['max_hours'];
+        $row['device_count'] = (int) $row['device_count'];
+        return $row;
+    }
+}
