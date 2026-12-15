@@ -1,8 +1,4 @@
-// Lớp gọi API dùng chung.
-// C sở hữu tệp này (xem docs/QUY_UOC.md); bản dưới đây do B tạo tạm để màn
-// phòng học chạy được trong lúc chờ bản chính thức. Khi C merge, giữ nguyên
-// chữ ký api.get / api.post / api.delete / api.assetUrl để các màn không phải sửa.
-
+// Lớp gọi API dùng chung. Giữ chữ ký này để các màn hình dùng chung được.
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
 export class ApiError extends Error {
@@ -51,7 +47,7 @@ async function request(method, endpoint, { params, body } = {}) {
   try {
     payload = await response.json()
   } catch {
-    payload = null
+    // Lỗi dưới đây thay cho phản hồi không phải JSON.
   }
 
   if (!response.ok || !payload?.success) {
@@ -69,7 +65,6 @@ export const api = {
   post: (endpoint, body, params) => request('POST', endpoint, { body, params }),
   delete: (endpoint, params) => request('DELETE', endpoint, { params }),
 
-  /** Ảnh lưu trong final-api/web/<folder>; DB chỉ lưu tên tệp. */
   assetUrl(folder, fileName) {
     if (!fileName) return ''
     return `${BASE_URL}/web/${folder}/${encodeURIComponent(fileName)}`
