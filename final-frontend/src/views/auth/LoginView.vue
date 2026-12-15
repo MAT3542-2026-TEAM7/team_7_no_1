@@ -20,13 +20,7 @@ function clearErrors() {
 
 // Đăng nhập thành công: sang TRANG CHỦ (ADMIN) hoặc TRANG CHỦ (USER) theo quyền.
 function goHome(role) {
-  const target = role === 'admin' ? '/admin' : '/user'
-  if (router.resolve(target).matched.length > 0) {
-    router.push(target)
-  } else {
-    // Trang chủ chưa có route (làm ở tuần 2): báo thành công ngay trên trang.
-    message.value = `Đăng nhập thành công với quyền ${role}.`
-  }
+  router.push(role === 'admin' ? '/admin' : '/user')
 }
 
 async function submit() {

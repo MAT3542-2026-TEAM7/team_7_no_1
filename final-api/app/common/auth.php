@@ -25,6 +25,7 @@ function auth_start_session(): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
+    ini_set('session.use_strict_mode', '1'); // không nhận mã phiên do trình duyệt tự đặt
     session_name('NO1SESSID');
     session_set_cookie_params([
         'lifetime' => 0,      // cookie mất khi đóng trình duyệt

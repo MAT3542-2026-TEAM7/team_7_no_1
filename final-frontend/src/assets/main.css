@@ -292,7 +292,49 @@ table.lst td.act .btn {
   padding: 1px 10px;
 }
 
+/* ---- Menu trang chủ ---- */
+.menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 24px;
+  max-width: 900px;
+  margin: 14px auto;
+}
+
+.menu h4 {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--sky-d);
+  background: var(--sky-l);
+}
+
+.menu a,
+.menu .off {
+  display: block;
+  padding: 4px 10px;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  background: var(--sky-xl);
+  text-decoration: underline;
+}
+
+.menu .off {
+  color: #9db6c9;
+  cursor: default;
+}
+
 /* ---- Header: avatar tròn 32px, tên, menu con ---- */
+/* Header đặt trong một khối: nằm ở góc phải trên như trang mẫu */
+.blk > .user {
+  position: absolute;
+  top: 12px;
+  right: 28px;
+}
+
 .acc {
   position: relative;
   display: flex;
