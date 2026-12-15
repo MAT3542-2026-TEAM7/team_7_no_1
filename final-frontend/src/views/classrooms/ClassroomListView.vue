@@ -14,9 +14,6 @@ const items = ref([])
 const pagination = reactive({ total: 0, total_pages: 1 })
 const loading = ref(false)
 const message = ref('')
-const deleteTarget = ref(null)
-const deleteError = ref('')
-const deleting = ref(false)
 
 const pageNumbers = computed(() => {
   const total = Math.max(1, pagination.total_pages)
@@ -82,33 +79,19 @@ function goPage(target) {
   load()
 }
 
-function askDelete(item) {
-  deleteTarget.value = item
-  deleteError.value = ''
-}
-
-function closeDelete() {
-  if (deleting.value) return
-  deleteTarget.value = null
-  deleteError.value = ''
-}
-
-async function confirmDelete() {
-  if (!deleteTarget.value) return
-  deleting.value = true
-  deleteError.value = ''
+async function remove(item) {
+  if (!window.confirm(`Bạn có chắc chắn muốn xóa phòng học ${item.name}?`)) return
+  message.value = ''
   try {
-    await api.delete('classrooms.php', { id: deleteTarget.value.id })
-    deleteTarget.value = null
+    await api.delete('classrooms.php', { id: item.id })
     if (items.value.length === 1 && page.value > 1) {
       page.value -= 1
     }
     await load()
   } catch (error) {
-    if (handleError(error)) return
-    deleteError.value = error.message
-  } finally {
-    deleting.value = false
+    if (!handleError(error)) {
+      message.value = error.message
+    }
   }
 }
 
@@ -135,7 +118,7 @@ onMounted(load)
       <div class="fr">
         <label for="building">Tòa nhà</label>
         <div class="ctl">
-          <select id="building" v-model="building" @change="search">
+          <select id="building" v-model="building">
             <option value="">-- Chọn --</option>
             <option value="A5">A5</option>
             <option value="T3">T3</option>
@@ -184,7 +167,7 @@ onMounted(load)
               <td>{{ item.building }}</td>
               <td>{{ item.description }}</td>
               <td class="act">
-                <button type="button" class="btn" @click="askDelete(item)">Xóa</button>
+                <button type="button" class="btn" @click="remove(item)">Xóa</button>
                 <button type="button" class="btn" @click="edit(item)">Sửa</button>
               </td>
             </tr>
@@ -215,22 +198,73 @@ onMounted(load)
         </div>
       </div>
     </div>
-
-    <div v-if="deleteTarget" class="modal" @click.self="closeDelete">
-      <div class="dlg">
-        <div class="dlg-h">
-          <span>XÓA PHÒNG HỌC</span>
-          <button type="button" class="x" @click="closeDelete">×</button>
-        </div>
-        <p>Bạn có chắc chắn muốn xóa phòng học {{ deleteTarget.name }}?</p>
-        <div v-if="deleteError" class="alert error">{{ deleteError }}</div>
-        <div class="btns">
-          <button type="button" class="btn" @click="closeDelete">Cancel</button>
-          <button type="button" class="btn pri" :disabled="deleting" @click="confirmDelete">OK</button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
-<style src="@/assets/b-admin.css"></style>
+<style scoped>
+/* Style chung lấy từ src/assets/main.css; ở đây chỉ bố cục riêng của màn này. */
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px 24px 40px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(43, 138, 219, 0.12);
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--sky-d);
+}
+table.lst td.center {
+  text-align: center;
+}
+.pg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.pg select {
+  width: auto;
+}
+.pg .pn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pg .pn button {
+  min-width: 30px;
+  height: 28px;
+  font-size: 13px;
+  color: var(--sky-d);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.pg .pn button:hover:not(:disabled) {
+  background: var(--sky-l);
+}
+.pg .pn button.on {
+  color: #fff;
+  background: var(--sky);
+  border-color: var(--sky);
+}
+.pg .pn button:disabled {
+  color: #9db6c9;
+  cursor: default;
+}
+</style>

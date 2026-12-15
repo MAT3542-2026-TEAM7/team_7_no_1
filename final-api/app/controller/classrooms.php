@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../common/api.php';
 require_once __DIR__ . '/../common/db.php';
+require_once __DIR__ . '/../common/auth.php';
 require_once __DIR__ . '/../common/upload.php';
 require_once __DIR__ . '/common.php';
 require_once __DIR__ . '/../model/classrooms.php';
@@ -38,7 +39,7 @@ class ClassroomController
     public function store(array $input, array $files): void
     {
         $avatarFile = $this->avatar_file($files);
-        $values = $this->validate_classroom($input, $avatarFile, true, null);
+        $values = $this->validate_classroom($input, $avatarFile, true);
 
         if ($this->is_validate_mode()) {
             json_response(true, 'Dữ liệu hợp lệ.', $values);
@@ -62,7 +63,7 @@ class ClassroomController
         }
 
         $avatarFile = $this->avatar_file($files);
-        $values = $this->validate_classroom($input, $avatarFile, false, $id);
+        $values = $this->validate_classroom($input, $avatarFile, false);
 
         if ($this->is_validate_mode()) {
             $values['avatar'] = $existing['avatar'];
@@ -102,12 +103,8 @@ class ClassroomController
         json_response(true, 'Đã xóa phòng học.');
     }
 
-    private function validate_classroom(
-        array $input,
-        array $avatarFile,
-        bool $avatarRequired,
-        ?int $exceptId
-    ): array {
+    private function validate_classroom(array $input, array $avatarFile, bool $avatarRequired): array
+    {
         $errors = [];
         $values = ['name' => '', 'building' => '', 'description' => ''];
 
@@ -116,8 +113,6 @@ class ClassroomController
             $errors['name'] = 'Hãy nhập tên phòng học.';
         } elseif (mb_strlen($name, 'UTF-8') > 100) {
             $errors['name'] = 'Không nhập quá 100 ký tự.';
-        } elseif ($this->model->nameExists($name, $exceptId)) {
-            $errors['name'] = 'Tên phòng học đã tồn tại.';
         }
         $values['name'] = $name;
 
@@ -196,29 +191,10 @@ class ClassroomController
     }
 }
 
-/**
- * Kiểm tra quyền admin ngay đầu mỗi yêu cầu.
- *
- * TODO(B): khi auth.php của A đã merge vào develop, xóa nhánh dự phòng bên dưới.
- * Kế hoạch (mục 3) cho phép tạm bỏ kiểm tra quyền trong lúc chờ để không ngồi chờ nhau.
- */
-function classrooms_require_admin(): void
-{
-    $authFile = __DIR__ . '/../common/auth.php';
-    if (is_file($authFile)) {
-        require_once $authFile;
-    }
-    if (function_exists('require_admin')) {
-        require_admin();
-        return;
-    }
-    error_log('classrooms.php: chưa có app/common/auth.php, tạm bỏ qua kiểm tra quyền admin.');
-}
-
 // Chạy khi gọi trực tiếp: /app/controller/classrooms.php
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
-    classrooms_require_admin();
+    require_admin(); // chỉ admin; chưa đăng nhập → 401, đang là user → 403
 
     $method = require_method(['GET', 'POST', 'DELETE']);
     $id = isset($_GET['id']) ? positive_integer($_GET['id'], 'id') : null;

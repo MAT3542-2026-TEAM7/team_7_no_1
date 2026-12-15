@@ -1,10 +1,6 @@
 -- =====================================================================
 -- Seed 03 — B (Dũng): classrooms, devices, device_images
--- Chạy sau schema.sql và 02_device_types.sql.
---
--- Khối INSERT IGNORE device_types ở đầu chỉ để tệp này chạy được độc lập
--- khi 02_device_types.sql của C chưa merge; nếu 02 đã chạy trước thì giữ
--- nguyên dữ liệu của C (mã loại là UNIQUE).
+-- Chạy sau schema.sql và 02_device_types.sql (thiết bị dùng mã loại MC, LT, LO, MI của seed 02).
 --
 -- Ảnh mẫu nằm trong final-api/web/avatar (sample_room_*.jpg) và
 -- final-api/web/device (sample_*.jpg); DB chỉ lưu tên tệp.
@@ -12,15 +8,6 @@
 -- =====================================================================
 
 SET NAMES utf8mb4;
-
--- ---------------------------------------------------------------------
--- device_types (dự phòng khi chưa có seed 02 của C)
--- ---------------------------------------------------------------------
-INSERT IGNORE INTO device_types (code, name, max_hours, description) VALUES
-  ('MC', 'Máy chiếu', 8,  'Máy chiếu cầm tay cho phòng học.'),
-  ('LT', 'Laptop',    72, 'Laptop phục vụ giảng dạy.'),
-  ('LO', 'Loa kéo',   8,  'Loa kéo không dây.'),
-  ('MI', 'Micro',     8,  'Micro không dây.');
 
 -- ---------------------------------------------------------------------
 -- classrooms: đủ 4 tòa nhà A5 / T3 / T4 / T5

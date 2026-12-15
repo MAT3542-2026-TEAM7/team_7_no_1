@@ -73,31 +73,6 @@ class ClassroomModel
         return $row === false ? null : $this->normalize($row);
     }
 
-    /** Danh sách gọn cho ô chọn phòng học ở màn mượn / trả. */
-    public function all(): array
-    {
-        $statement = $this->db->query(
-            'SELECT id, name, building FROM classrooms ORDER BY building ASC, name ASC'
-        );
-        return array_map(static function (array $row): array {
-            $row['id'] = (int) $row['id'];
-            return $row;
-        }, $statement->fetchAll());
-    }
-
-    public function nameExists(string $name, ?int $exceptId = null): bool
-    {
-        $sql = 'SELECT 1 FROM classrooms WHERE name = :name';
-        $params = ['name' => $name];
-        if ($exceptId !== null) {
-            $sql .= ' AND id <> :id';
-            $params['id'] = $exceptId;
-        }
-        $statement = $this->db->prepare($sql . ' LIMIT 1');
-        $statement->execute($params);
-        return $statement->fetchColumn() !== false;
-    }
-
     public function hasTransactions(int $id): bool
     {
         $statement = $this->db->prepare(

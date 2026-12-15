@@ -284,4 +284,34 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style src="@/assets/b-admin.css"></style>
+<style scoped>
+/* Style chung lấy từ src/assets/main.css; ở đây chỉ bố cục riêng của màn này. */
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px 24px 40px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(43, 138, 219, 0.12);
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--sky-d);
+}
+.field-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: #5b7a93;
+}
+</style>
