@@ -420,3 +420,77 @@ table.lst td.act .btn {
   color: var(--sky-d);
   background: var(--sky-l);
 }
+
+/* ---- Bổ sung theo trang mẫu: link Quên mật khẩu, ô chọn có nhãn, phân trang ---- */
+/* Hàng nút của màn Đăng nhập: link bên trái, nút ở giữa, link bên phải */
+.btns.lg {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0 16px;
+}
+
+.btns.lg .fg {
+  justify-self: end;
+  font-size: 13px;
+}
+
+.btns.lg .rg {
+  justify-self: start;
+  font-size: 13px;
+}
+
+p.center {
+  text-align: center;
+}
+
+.opt {
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.pg select {
+  width: auto;
+}
+
+.pg .pn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pg .pn button {
+  min-width: 30px;
+  height: 28px;
+  font-size: 13px;
+  color: var(--sky-d);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.pg .pn button:hover:not(:disabled) {
+  background: var(--sky-l);
+}
+
+.pg .pn button.on {
+  color: #fff;
+  background: var(--sky);
+  border-color: var(--sky);
+}
+
+.pg .pn button:disabled {
+  color: #9db6c9;
+  cursor: default;
+}
