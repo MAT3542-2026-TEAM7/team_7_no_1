@@ -117,7 +117,7 @@ onMounted(load)
             <td>{{ item.device_count }}</td>
             <td class="act">
               <button type="button" class="btn" @click="remove(item)">Xóa</button>
-              <button type="button" class="btn" disabled title="Chức năng sửa có ở mốc T4">Sửa</button>
+              <button type="button" class="btn" @click="router.push(`/admin/device-types/${item.id}/edit`)">Sửa</button>
             </td>
           </tr>
           <tr v-if="items.length === 0">
