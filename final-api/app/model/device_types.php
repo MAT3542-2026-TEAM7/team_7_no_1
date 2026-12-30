@@ -40,10 +40,38 @@ class DeviceTypesModel
         ];
     }
 
-    public function existsByCodeOrName(string $code, string $name): array
+    public function all(): array
     {
-        $statement = $this->db->prepare('SELECT code, name FROM device_types WHERE code = :code OR name = :name');
-        $statement->execute(['code' => $code, 'name' => $name]);
+        $statement = $this->db->query('SELECT id, code, name, max_hours FROM device_types ORDER BY name, id');
+        return array_map(static function (array $row): array {
+            $row['id'] = (int) $row['id'];
+            $row['max_hours'] = (int) $row['max_hours'];
+            return $row;
+        }, $statement->fetchAll());
+    }
+
+    public function findById(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT dt.id, dt.code, dt.name, dt.max_hours, dt.description, dt.created, dt.updated, '
+            . 'COUNT(d.id) AS device_count FROM device_types dt LEFT JOIN devices d ON d.device_type_id = dt.id '
+            . 'WHERE dt.id = :id GROUP BY dt.id, dt.code, dt.name, dt.max_hours, dt.description, dt.created, dt.updated'
+        );
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+        return $row === false ? null : $this->normalize($row);
+    }
+
+    public function existsByCodeOrName(string $code, string $name, ?int $exceptId = null): array
+    {
+        $sql = 'SELECT code, name FROM device_types WHERE (code = :code OR name = :name)';
+        $params = ['code' => $code, 'name' => $name];
+        if ($exceptId !== null) {
+            $sql .= ' AND id <> :id';
+            $params['id'] = $exceptId;
+        }
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
         return $statement->fetchAll();
     }
 
@@ -54,6 +82,22 @@ class DeviceTypesModel
         );
         $statement->execute($data);
         return $this->find((int) $this->db->lastInsertId());
+    }
+
+    public function update(int $id, array $data, bool $updateCode): ?array
+    {
+        $sql = 'UPDATE device_types SET name = :name, max_hours = :max_hours, description = :description';
+        if ($updateCode) {
+            $sql .= ', code = :code';
+        }
+        $sql .= ', updated = CURRENT_TIMESTAMP WHERE id = :id';
+        $params = $data + ['id' => $id];
+        if (!$updateCode) {
+            unset($params['code']);
+        }
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
+        return $this->findById($id);
     }
 
     public function delete(int $id): bool

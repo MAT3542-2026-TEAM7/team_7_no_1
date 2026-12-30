@@ -1,6 +1,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AppHeader from '@/components/AppHeader.vue'
 import api, { ApiError } from '@/services/api.js'
 
 const router = useRouter()
@@ -58,6 +59,7 @@ async function create() {
   <main class="page">
     <div v-if="step !== 'complete'" class="blk">
       <h3>LOẠI THIẾT BỊ &gt; ĐĂNG KÝ: {{ step === 'input' ? 'NHẬP THÔNG TIN' : 'XÁC NHẬN THÔNG TIN' }}</h3>
+      <AppHeader role="admin" />
       <div v-if="message" class="alert error">{{ message }}</div>
 
       <div class="fr">
@@ -104,6 +106,7 @@ async function create() {
 
     <div v-else class="blk">
       <h3>LOẠI THIẾT BỊ &gt; ĐĂNG KÝ: HOÀN TẤT</h3>
+      <AppHeader role="admin" />
       <p class="msg">Bạn đã đăng ký thành công loại thiết bị.</p>
       <div class="btns">
         <button type="button" class="btn pri" @click="router.push('/')">Trở về trang chủ</button>
