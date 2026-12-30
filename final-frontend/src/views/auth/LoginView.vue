@@ -4,6 +4,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { ApiError } from '@/services/api.js'
+import ForgotPasswordBlock from './ForgotPasswordBlock.vue'
 
 const router = useRouter()
 
@@ -11,6 +12,7 @@ const form = reactive({ login: '', password: '' })
 const errors = reactive({ login: '', password: '' })
 const message = ref('') // lỗi chung không gắn với ô nào (mất kết nối, lỗi máy chủ)
 const submitting = ref(false)
+const forgot = ref(false) // true: đang hiện khối QUÊN MẬT KHẨU thay cho biểu mẫu đăng nhập
 
 function clearErrors() {
   errors.login = ''
@@ -52,7 +54,9 @@ async function submit() {
 
 <template>
   <main class="login-page">
-    <form class="blk" novalidate @submit.prevent="submit">
+    <ForgotPasswordBlock v-if="forgot" @back="forgot = false" />
+
+    <form v-else class="blk" novalidate @submit.prevent="submit">
       <h3>ĐĂNG NHẬP</h3>
       <div v-if="message" class="alert error">{{ message }}</div>
 
@@ -72,8 +76,10 @@ async function submit() {
         </div>
       </div>
 
-      <div class="btns">
+      <div class="btns lg">
+        <a class="fg" href="#" @click.prevent="forgot = true">Quên mật khẩu</a>
         <button type="submit" class="btn pri" :disabled="submitting">Đăng nhập</button>
+        <RouterLink class="rg" to="/register">Đăng ký</RouterLink>
       </div>
     </form>
   </main>

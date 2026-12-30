@@ -14,6 +14,7 @@
 - [docs/KE_HOACH.md](docs/KE_HOACH.md): kế hoạch 5 tuần, mốc T2 / T4 / T5, checklist
 - [docs/PHAN_CONG.md](docs/PHAN_CONG.md): bảng phân công A / B / C
 - [docs/QUY_UOC.md](docs/QUY_UOC.md): quy ước Git, tên tệp, API, Vue
+- [docs/CHECKLIST_T4.md](docs/CHECKLIST_T4.md): checklist mốc T4 theo A / B / C, kết quả kiểm thử, lỗi còn lại
 
 Đề bài gồm đặc tả `No1_muon_tra_thiet_bi.md`, giao diện mẫu `No1_muon_tra_thiet_bi.html` và bảng chia việc `assigne_list.md`. Đây là tài liệu của giảng viên nên không đưa lên repo. Mỗi thành viên đặt bản sao vào `docs/de-bai/` trên máy mình; thư mục này đã có trong `.gitignore`.
 
@@ -51,6 +52,18 @@ npm run dev          # mở http://localhost:5173
 ```
 
 > Luôn mở bằng `localhost` ở cả hai phía, không dùng `127.0.0.1`, để cookie đăng nhập hoạt động.
+
+Trong `php.ini` cần bật `extension=pdo_mysql`, `mbstring`, `fileinfo`, `openssl` (gửi email qua TLS), và đặt `upload_max_filesize = 8M`, `post_max_size = 16M`. Mặc định PHP chỉ nhận tệp tối đa 2MB, trong khi ảnh lúc mượn / trả được phép tới 5MB.
+
+### Cấu hình gửi email
+
+Đăng ký tài khoản (email kích hoạt) và Reset mật khẩu (email mật khẩu mới) gửi email thật qua SMTP.
+
+1. Sao chép `final-api/app/common/config.local.example.php` thành `config.local.php` trong cùng thư mục.
+2. Với Gmail: bật xác minh 2 bước, tạo **App Password** rồi điền vào `username`, `password`, `from_email`.
+3. `frontend_url` là địa chỉ giao diện Vue, dùng để tạo link kích hoạt (mặc định `http://localhost:5173`).
+
+`config.local.php` đã nằm trong `.gitignore`, **không commit** tệp này. Gửi email lỗi thì xem log của `php -S`: lỗi được ghi kèm phản hồi của máy chủ SMTP.
 
 ## Tài khoản demo
 

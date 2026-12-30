@@ -7,7 +7,7 @@ require_once __DIR__ . '/../common/db.php';
 require_once __DIR__ . '/common.php';
 require_once __DIR__ . '/../model/device_types.php';
 
-function validate_device_type(array $input, DeviceTypesModel $model): array
+function validate_device_type(array $input, DeviceTypesModel $model, ?int $exceptId = null): array
 {
     $errors = [];
     $code = isset($input['code']) && is_string($input['code']) ? trim($input['code']) : '';
@@ -35,7 +35,7 @@ function validate_device_type(array $input, DeviceTypesModel $model): array
     }
 
     if (!isset($errors['code']) && !isset($errors['name'])) {
-        foreach ($model->existsByCodeOrName($code, $name) as $duplicate) {
+        foreach ($model->existsByCodeOrName($code, $name, $exceptId) as $duplicate) {
             if ($duplicate['code'] === $code) {
                 $errors['code'] = 'Mã loại đã tồn tại.';
             }
@@ -58,12 +58,48 @@ class DeviceTypesController
 
     public function index(array $query): void
     {
+        if (($query['all'] ?? '') === '1') {
+            json_response(true, 'Đã tải toàn bộ loại thiết bị.', $this->model->all());
+        }
         $query['per_page'] = $query['per_page'] ?? 10;
         $pagination = pagination_params($query);
         if (!in_array($pagination['per_page'], [10, 20], true)) {
             throw new ApiException(422, 'Vui lòng kiểm tra lại thông tin nhập.', ['per_page' => 'Số dòng mỗi trang chỉ có thể là 10 hoặc 20.']);
         }
         json_response(true, 'Đã tải danh sách loại thiết bị.', $this->model->search(search_keyword($query), $pagination));
+    }
+
+    public function show(int $id): void
+    {
+        $item = $this->model->findById($id);
+        if ($item === null) {
+            throw new ApiException(404, 'Không tìm thấy loại thiết bị.');
+        }
+        json_response(true, 'Đã tải loại thiết bị.', $item);
+    }
+
+    public function update(int $id, array $input, bool $validateOnly): void
+    {
+        $existing = $this->model->findById($id);
+        if ($existing === null) {
+            throw new ApiException(404, 'Không tìm thấy loại thiết bị.');
+        }
+        $data = validate_device_type($input, $this->model, $id);
+        if ($existing['device_count'] > 0 && $data['code'] !== $existing['code']) {
+            throw new ApiException(422, 'Vui lòng kiểm tra lại thông tin nhập.', ['code' => 'Không thể sửa mã loại khi đã có thiết bị.']);
+        }
+        if ($validateOnly) {
+            json_response(true, 'Thông tin hợp lệ.', $data);
+        }
+        try {
+            $item = $this->model->update($id, $data, $existing['device_count'] === 0);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                throw new ApiException(422, 'Vui lòng kiểm tra lại thông tin nhập.');
+            }
+            throw $exception;
+        }
+        json_response(true, 'Cập nhật loại thiết bị thành công.', $item);
     }
 
     public function store(array $input, bool $validateOnly): void
@@ -123,15 +159,11 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     $id = isset($_GET['id']) ? positive_integer($_GET['id'], 'id') : null;
     $controller = new DeviceTypesController(new DeviceTypesModel(db()));
     if ($method === 'GET') {
-        if ($id !== null) {
-            throw new ApiException(405, 'HTTP method not supported.');
-        }
-        $controller->index($_GET);
+        $id === null ? $controller->index($_GET) : $controller->show($id);
     } elseif ($method === 'POST') {
-        if ($id !== null) {
-            throw new ApiException(400, 'Không thể thêm ID khi đăng ký loại thiết bị.');
-        }
-        $controller->store(read_json_body(), ($_GET['mode'] ?? '') === 'validate');
+        $id === null
+            ? $controller->store(read_json_body(), ($_GET['mode'] ?? '') === 'validate')
+            : $controller->update($id, read_json_body(), ($_GET['mode'] ?? '') === 'validate');
     } else {
         if ($id === null) {
             throw new ApiException(422, 'Vui lòng cung cấp ID loại thiết bị.', ['id' => 'Vui lòng cung cấp ID loại thiết bị.']);

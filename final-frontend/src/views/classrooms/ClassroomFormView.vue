@@ -43,6 +43,11 @@ function handleError(error) {
     redirectToLogin()
     return
   }
+  if (error instanceof ApiError && error.status === 404) {
+    // ID phòng học không tồn tại (vd vừa bị xóa): quay về màn hình tìm kiếm.
+    router.replace({ name: 'classrooms' })
+    return
+  }
   if (error instanceof ApiError && error.status === 422) {
     Object.assign(errors, error.errors)
     return
@@ -130,6 +135,11 @@ async function loadExisting() {
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       redirectToLogin()
+      return
+    }
+    if (error instanceof ApiError && error.status === 404) {
+      // ID không tồn tại: về màn hình tìm kiếm theo đặc tả No4.
+      router.replace({ name: 'classrooms' })
       return
     }
     notice.value = error.message
