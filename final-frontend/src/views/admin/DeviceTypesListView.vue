@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AppHeader from '@/components/AppHeader.vue'
 import api, { ApiError } from '@/services/api.js'
 
 const router = useRouter()
@@ -69,6 +70,7 @@ onMounted(load)
   <main class="page">
     <div class="blk">
       <h3>LOẠI THIẾT BỊ &gt; TÌM KIẾM</h3>
+      <AppHeader role="admin" />
 
       <form @submit.prevent="search">
         <div class="fr">
