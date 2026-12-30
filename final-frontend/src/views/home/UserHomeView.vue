@@ -12,7 +12,7 @@ const menu = [
 
 // Màn hình làm ở mốc sau chưa có route: hiện chữ thường, chưa bấm được.
 function hasRoute(path) {
-  return router.resolve(path).matched.length > 0
+  return router.getRoutes().some((route) => route.path === path)
 }
 </script>
 

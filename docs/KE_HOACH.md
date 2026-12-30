@@ -56,7 +56,7 @@ Ký hiệu người phụ trách: **(A) = Hoàng**, **(B) = Dũng**, **(C) = Ph�
 
 ### Tuần 2 · 14–20/12 · Hoàn thành T2 → nộp trước 23:59 CN 20/12
 
-- [ ] (A) Khung TRANG CHỦ (ADMIN) và TRANG CHỦ (USER), có menu đúng quyền. Thử đăng nhập bằng tài khoản mẫu
+- [x] (A) Khung TRANG CHỦ (ADMIN) và TRANG CHỦ (USER), có menu đúng quyền. Thử đăng nhập bằng tài khoản mẫu
 - [ ] (B) `app/common/upload.php`: kiểm tra đuôi tệp + MIME thật, đặt tên `uniqid()`. Header Vue: avatar tròn, tên, menu con (thời gian đăng nhập, My Profile, Logout)
 - [ ] (B) No3 Phòng học > Đăng ký: 3 bước NHẬP → XÁC NHẬN → HOÀN TẤT, upload avatar
 - [ ] (C) No6 Loại thiết bị > Đăng ký: mã 2 chữ in hoa không trùng, giờ mượn tối đa 1–168
@@ -66,8 +66,8 @@ Ký hiệu người phụ trách: **(A) = Hoàng**, **(B) = Dũng**, **(C) = Ph�
 
 ### Tuần 3 · 21–27/12 · T4 phần 1
 
-- [ ] (A) `app/common/mail.php` dùng SMTP thật (mật khẩu nằm trong `config.local.php`, không commit). **Xong đầu tuần**
-- [ ] (A) No13 Đăng ký + email kích hoạt. No14 Kích hoạt email. Khối QUÊN MẬT KHẨU (chỉ bật cờ `reset_requested`, không gửi email)
+- [x] (A) `app/common/mail.php` dùng SMTP thật (mật khẩu nằm trong `config.local.php`, không commit). **Xong đầu tuần**
+- [x] (A) No13 Đăng ký + email kích hoạt. No14 Kích hoạt email. Khối QUÊN MẬT KHẨU (chỉ bật cờ `reset_requested`, không gửi email)
 - [ ] (B) No4 Phòng học > Sửa. No8 Thiết bị > tìm kiếm (lọc loại, khả dụng, tình trạng mượn)
 - [ ] (B) No9 Thiết bị > Đăng ký: mã theo loại, gợi ý mã tiếp theo, 1 ảnh
 - [ ] (C) No7 Loại thiết bị > Sửa (không cho sửa mã khi loại đã có thiết bị). No16 [User] Thiết bị > tìm kiếm (checkbox "tôi đang mượn")
@@ -75,7 +75,7 @@ Ký hiệu người phụ trách: **(A) = Hoàng**, **(B) = Dũng**, **(C) = Ph�
 
 ### Tuần 4 · 28/12–03/01 · T4 phần 2 + tích hợp → nộp trước 23:59 CN 03/01 (lưu ý nghỉ Tết dương lịch 01/01)
 
-- [ ] (A) No12 Quản lý user: khóa, mở khóa, xóa, Reset mật khẩu + email (rollBack nếu gửi email lỗi)
+- [x] (A) No12 Quản lý user: khóa, mở khóa, xóa, Reset mật khẩu + email (rollBack nếu gửi email lỗi)
 - [ ] (B) No10 Thiết bị > Sửa (đổi ảnh). No11 Lịch sử mượn (lọc, phân trang)
 - [ ] (C) No18 Trả (`UPDATE … WHERE user_id = :me AND returned_date IS NULL`)
 - [ ] (C) Thử các nghiệp vụ khó: 2 trình duyệt cùng mượn 1 thiết bị, mượn vượt giờ tối đa, gọi API trả thiết bị của người khác, trả 2 lần

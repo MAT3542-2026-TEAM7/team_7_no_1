@@ -23,6 +23,12 @@ async function currentRole() {
 // Chặn route theo quyền: route khai báo meta.requiresAdmin / meta.requiresUser.
 // Chặn ở đây chỉ để giao diện dễ dùng hơn; kiểm tra quyền thật nằm ở PHP (require_admin / require_user).
 router.beforeEach(async (to) => {
+  // No13 Đăng ký: user đang đăng nhập thì chuyển sang màn Hồ sơ (chưa có màn Hồ sơ thì về trang chủ user).
+  if (to.meta.guestOnly) {
+    if ((await currentRole()) !== 'user') return true
+    return router.getRoutes().some((route) => route.path === '/user/profile') ? '/user/profile' : { name: 'user-home' }
+  }
+
   const needRole = to.meta.requiresAdmin ? 'admin' : to.meta.requiresUser ? 'user' : null
   if (needRole === null && to.name !== 'home') {
     return true
