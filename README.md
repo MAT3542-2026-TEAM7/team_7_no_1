@@ -14,6 +14,7 @@
 - [docs/KE_HOACH.md](docs/KE_HOACH.md): kế hoạch 5 tuần, mốc T2 / T4 / T5, checklist
 - [docs/PHAN_CONG.md](docs/PHAN_CONG.md): bảng phân công A / B / C
 - [docs/QUY_UOC.md](docs/QUY_UOC.md): quy ước Git, tên tệp, API, Vue
+- [docs/CHECKLIST_T4.md](docs/CHECKLIST_T4.md): checklist mốc T4 theo A / B / C, kết quả kiểm thử, lỗi còn lại
 
 Đề bài gồm đặc tả `No1_muon_tra_thiet_bi.md`, giao diện mẫu `No1_muon_tra_thiet_bi.html` và bảng chia việc `assigne_list.md`. Đây là tài liệu của giảng viên nên không đưa lên repo. Mỗi thành viên đặt bản sao vào `docs/de-bai/` trên máy mình; thư mục này đã có trong `.gitignore`.
 
@@ -51,6 +52,8 @@ npm run dev          # mở http://localhost:5173
 ```
 
 > Luôn mở bằng `localhost` ở cả hai phía, không dùng `127.0.0.1`, để cookie đăng nhập hoạt động.
+
+Trong `php.ini` cần bật `extension=pdo_mysql`, `mbstring`, `fileinfo`, `openssl` (gửi email qua TLS), và đặt `upload_max_filesize = 8M`, `post_max_size = 16M`. Mặc định PHP chỉ nhận tệp tối đa 2MB, trong khi ảnh lúc mượn / trả được phép tới 5MB.
 
 ### Cấu hình gửi email
 
