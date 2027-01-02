@@ -135,12 +135,16 @@ class DeviceModel
         }
 
         $images = $this->db->prepare(
-            'SELECT file_name FROM device_images WHERE device_id = :id ORDER BY sort_order ASC, id ASC'
+            'SELECT id, file_name, sort_order FROM device_images WHERE device_id = :id ORDER BY sort_order ASC, id ASC'
         );
         $images->execute(['id' => $id]);
         $item = $this->normalize($row);
-        $item['images'] = array_map('strval', $images->fetchAll(PDO::FETCH_COLUMN));
-        $item['image'] = $item['images'][0] ?? null;
+        $item['images'] = array_map(static fn (array $image): array => [
+            'id' => (int) $image['id'],
+            'file_name' => (string) $image['file_name'],
+            'sort_order' => (int) $image['sort_order'],
+        ], $images->fetchAll());
+        $item['image'] = $item['images'][0]['file_name'] ?? null;
         return $item;
     }
 
@@ -206,9 +210,7 @@ class DeviceModel
                 'available_flag' => $data['available_flag'],
             ]);
             $id = (int) $this->db->lastInsertId();
-            $this->db->prepare(
-                'INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:device_id, :file_name, 1)'
-            )->execute(['device_id' => $id, 'file_name' => $data['image']]);
+            $this->insertImages($id, $data['images'], 0);
             $this->db->commit();
         } catch (Throwable $exception) {
             $this->db->rollBack();
@@ -220,10 +222,14 @@ class DeviceModel
     /**
      * Cập nhật thiết bị. Khóa dòng devices trước khi kiểm tra lại tình trạng mượn
      * để hai yêu cầu đồng thời không thể vừa mượn vừa sửa một thiết bị.
-     * Nếu $data['image'] khác null thì thay bản ghi ảnh cũ bằng ảnh mới.
+     *
+     * Ảnh có id trong $data['delete_image_ids'] bị xóa khỏi DB (trả tên tệp trong deleted_files
+     * để controller xóa tệp sau khi commit). Ảnh mới trong $data['images'] được thêm vào cuối
+     * với sort_order = sort_order lớn nhất còn lại + 1.
      */
     public function update(int $id, array $data): array
     {
+        $deletedFiles = [];
         $this->db->beginTransaction();
         try {
             $lock = $this->db->prepare('SELECT id FROM devices WHERE id = :id FOR UPDATE');
@@ -254,19 +260,63 @@ class DeviceModel
                 'id' => $id,
             ]);
 
-            if ($data['image'] !== null) {
-                $this->db->prepare('DELETE FROM device_images WHERE device_id = :id')
-                    ->execute(['id' => $id]);
-                $this->db->prepare(
-                    'INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:device_id, :file_name, 1)'
-                )->execute(['device_id' => $id, 'file_name' => $data['image']]);
+            $images = $this->db->prepare(
+                'SELECT id, file_name, sort_order FROM device_images WHERE device_id = :id '
+                . 'ORDER BY sort_order ASC, id ASC FOR UPDATE'
+            );
+            $images->execute(['id' => $id]);
+            $deleteIds = array_map('intval', $data['delete_image_ids'] ?? []);
+            $deletedIds = [];
+            $maxSortOrder = 0;
+            foreach ($images->fetchAll() as $image) {
+                $imageId = (int) $image['id'];
+                if (in_array($imageId, $deleteIds, true)) {
+                    $deletedIds[] = $imageId;
+                    $deletedFiles[] = (string) $image['file_name'];
+                    continue;
+                }
+                $maxSortOrder = max($maxSortOrder, (int) $image['sort_order']);
             }
+
+            if ($deletedIds !== []) {
+                $placeholders = implode(', ', array_fill(0, count($deletedIds), '?'));
+                $delete = $this->db->prepare(
+                    'DELETE FROM device_images WHERE device_id = ? AND id IN (' . $placeholders . ')'
+                );
+                $delete->execute(array_merge([$id], $deletedIds));
+            }
+
+            $this->insertImages($id, $data['images'] ?? [], $maxSortOrder);
             $this->db->commit();
         } catch (Throwable $exception) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $exception;
         }
-        return $this->find($id);
+        return ['item' => $this->find($id), 'deleted_files' => $deletedFiles];
+    }
+
+    /**
+     * Thêm các ảnh mới vào cuối danh sách ảnh của thiết bị.
+     *
+     * @param string[] $fileNames
+     */
+    private function insertImages(int $deviceId, array $fileNames, int $maxSortOrder): void
+    {
+        $insert = $this->db->prepare(
+            'INSERT INTO device_images (device_id, file_name, sort_order) '
+            . 'VALUES (:device_id, :file_name, :sort_order)'
+        );
+        $sortOrder = $maxSortOrder;
+        foreach (array_values($fileNames) as $fileName) {
+            $sortOrder++;
+            $insert->execute([
+                'device_id' => $deviceId,
+                'file_name' => $fileName,
+                'sort_order' => $sortOrder,
+            ]);
+        }
     }
 
     /**

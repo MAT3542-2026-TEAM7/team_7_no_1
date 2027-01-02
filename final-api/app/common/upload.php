@@ -67,6 +67,38 @@ function image_upload_extension(array $file, string $field, string $label, bool 
 }
 
 /**
+ * Chuẩn hóa các tệp tải lên của một trường thành danh sách giống $_FILES['field'] thông thường.
+ * Hỗ trợ cả trường 1 tệp (images) và nhiều tệp (images[]); bỏ qua các ô để trống.
+ */
+function uploaded_files(array $files, string $field): array
+{
+    $raw = $files[$field] ?? null;
+    if (!is_array($raw) || !array_key_exists('error', $raw)) {
+        return [];
+    }
+
+    $candidates = [];
+    if (is_array($raw['error'])) {
+        foreach ($raw['error'] as $index => $error) {
+            $candidates[] = [
+                'name' => is_string($raw['name'][$index] ?? null) ? $raw['name'][$index] : '',
+                'type' => is_string($raw['type'][$index] ?? null) ? $raw['type'][$index] : '',
+                'tmp_name' => is_string($raw['tmp_name'][$index] ?? null) ? $raw['tmp_name'][$index] : '',
+                'error' => $error,
+                'size' => is_int($raw['size'][$index] ?? null) ? $raw['size'][$index] : 0,
+            ];
+        }
+    } else {
+        $candidates[] = $raw;
+    }
+
+    return array_values(array_filter(
+        $candidates,
+        static fn (array $file): bool => (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
+    ));
+}
+
+/**
  * Kiểm tra rồi lưu ảnh vào final-api/web/<thư mục> với tên mới bằng uniqid().
  * Trả về tên tệp mới, hoặc null khi ảnh không bắt buộc và người dùng không chọn.
  */
