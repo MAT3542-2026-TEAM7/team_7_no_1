@@ -8,7 +8,9 @@ declare(strict_types=1);
 //   GET    /app/controller/devices.php?id=5                    → dữ liệu màn sửa (chỉ khi thiết bị đang rảnh)
 //   GET    /app/controller/devices.php?types=1                 → loại thiết bị kèm gợi ý mã kế tiếp (cho ô chọn)
 //   POST   /app/controller/devices.php                         → đăng ký; ...?mode=validate → chỉ kiểm tra
+//          FormData: code, device_type_id, name, description, available_flag, images[] (tối đa 10 ảnh)
 //   POST   /app/controller/devices.php?id=5                    → cập nhật; ...?mode=validate → chỉ kiểm tra
+//          thêm delete_image_ids[] (id ảnh cũ cần xóa)
 //   DELETE /app/controller/devices.php?id=5                    → xóa
 //
 // Chỉ admin. Chưa đăng nhập → 401, sai quyền → 403.
@@ -64,18 +66,26 @@ class DeviceController
 
     public function store(array $input, array $files): void
     {
-        $imageFile = $this->image_file($files);
-        $values = $this->validate_device($input, null, $imageFile);
+        $newFiles = uploaded_files($files, 'images');
+        $values = $this->validate_device($input, null, $newFiles);
 
         if ($this->is_validate_mode()) {
             json_response(true, 'Dữ liệu hợp lệ.', $values);
         }
 
-        $image = save_image_upload($imageFile, 'device', 'image', 'Ảnh thiết bị', true);
+        $savedImages = [];
         try {
-            $item = $this->model->create(['image' => $image] + $values);
+            foreach ($newFiles as $file) {
+                $image = save_image_upload($file, 'device', 'images', 'Ảnh thiết bị', true);
+                if ($image !== null) {
+                    $savedImages[] = $image;
+                }
+            }
+            $item = $this->model->create($values + ['images' => $savedImages]);
         } catch (Throwable $exception) {
-            delete_uploaded_image('device', $image);
+            foreach ($savedImages as $image) {
+                delete_uploaded_image('device', $image);
+            }
             throw $this->duplicate_or_rethrow($exception);
         }
         json_response(true, 'Bạn đã đăng ký thành công thiết bị.', $item, 201);
@@ -91,33 +101,38 @@ class DeviceController
             throw new ApiException(409, 'Thiết bị đang được mượn, không thể sửa.');
         }
 
-        $imageFile = $this->image_file($files);
-        $values = $this->validate_device($input, $existing, $imageFile);
+        $newFiles = uploaded_files($files, 'images');
+        $deleteImageIds = $this->delete_image_ids($input, $existing);
+        $values = $this->validate_device($input, $existing, $newFiles, $deleteImageIds);
 
         if ($this->is_validate_mode()) {
             $values['image'] = $existing['image'];
             json_response(true, 'Dữ liệu hợp lệ.', $values);
         }
 
-        $newImage = save_image_upload($imageFile, 'device', 'image', 'Ảnh thiết bị', false);
-        $values['image'] = $newImage;
+        $savedImages = [];
         try {
-            $item = $this->model->update($id, $values);
+            foreach ($newFiles as $file) {
+                $image = save_image_upload($file, 'device', 'images', 'Ảnh thiết bị', true);
+                if ($image !== null) {
+                    $savedImages[] = $image;
+                }
+            }
+            $result = $this->model->update($id, $values + [
+                'images' => $savedImages,
+                'delete_image_ids' => $deleteImageIds,
+            ]);
         } catch (Throwable $exception) {
-            if ($newImage !== null) {
-                delete_uploaded_image('device', $newImage);
+            foreach ($savedImages as $image) {
+                delete_uploaded_image('device', $image);
             }
             throw $this->duplicate_or_rethrow($exception);
         }
 
-        if ($newImage !== null) {
-            foreach ($existing['images'] as $oldImage) {
-                if ($oldImage !== $newImage) {
-                    delete_uploaded_image('device', $oldImage);
-                }
-            }
+        foreach ($result['deleted_files'] as $oldImage) {
+            delete_uploaded_image('device', $oldImage);
         }
-        json_response(true, 'Bạn đã cập nhật thành công thiết bị.', $item);
+        json_response(true, 'Bạn đã cập nhật thành công thiết bị.', $result['item']);
     }
 
     public function destroy(int $id): void
@@ -140,7 +155,7 @@ class DeviceController
             throw $exception;
         }
         foreach ($existing['images'] as $image) {
-            delete_uploaded_image('device', $image);
+            delete_uploaded_image('device', $image['file_name']);
         }
         json_response(true, 'Đã xóa thiết bị.');
     }
@@ -148,8 +163,11 @@ class DeviceController
     /**
      * Validate dữ liệu No9 (đăng ký) / No10 (sửa). Trả về mảng giá trị đã làm sạch;
      * ném ApiException 422 kèm lỗi đúng câu thông báo của đề.
+     *
+     * @param array<int, array> $newFiles danh sách tệp mới đã chuẩn hóa từ $_FILES
+     * @param int[] $deleteImageIds id ảnh cũ được chọn xóa (chỉ khi sửa)
      */
-    private function validate_device(array $input, ?array $existing, array $imageFile): array
+    private function validate_device(array $input, ?array $existing, array $newFiles, array $deleteImageIds = []): array
     {
         $errors = [];
         $values = [
@@ -206,6 +224,8 @@ class DeviceController
         $name = is_string($input['name'] ?? null) ? trim($input['name']) : '';
         if ($name === '') {
             $errors['name'] = 'Hãy nhập tên thiết bị.';
+        } elseif (!mb_check_encoding($name, 'UTF-8')) {
+            $errors['name'] = 'Tên thiết bị không hợp lệ.';
         } elseif (mb_strlen($name, 'UTF-8') > 100) {
             $errors['name'] = 'Không nhập quá 100 ký tự.';
         }
@@ -215,6 +235,8 @@ class DeviceController
         $description = is_string($input['description'] ?? null) ? trim($input['description']) : '';
         if ($description === '') {
             $errors['description'] = 'Hãy nhập mô tả chi tiết.';
+        } elseif (!mb_check_encoding($description, 'UTF-8')) {
+            $errors['description'] = 'Mô tả thêm không hợp lệ.';
         } elseif (mb_strlen($description, 'UTF-8') > 1000) {
             $errors['description'] = 'Không nhập quá 1000 ký tự.';
         }
@@ -231,23 +253,29 @@ class DeviceController
             $values['available_flag'] = $available ? 1 : 0;
         }
 
-        // 6) Ảnh thiết bị: bắt buộc 1 ảnh khi đăng ký; khi sửa bỏ trống để giữ ảnh cũ.
-        $hasExistingImage = $existing !== null && ($existing['image'] ?? null) !== null;
-        $fileError = $imageFile['error'] ?? UPLOAD_ERR_NO_FILE;
-        if ($fileError === UPLOAD_ERR_NO_FILE) {
-            if (!$hasExistingImage) {
-                $errors['image'] = 'Hãy chọn ít nhất 1 ảnh thiết bị.';
+        // 6) Ảnh thiết bị: bắt buộc còn ít nhất 1 ảnh (ảnh cũ giữ lại + ảnh mới),
+        // tối đa 10 ảnh, mỗi ảnh jpg / jpeg / png / gif và không quá 2MB.
+        $keptExisting = 0;
+        if ($existing !== null) {
+            foreach ($existing['images'] as $image) {
+                if (!in_array($image['id'], $deleteImageIds, true)) {
+                    $keptExisting++;
+                }
             }
+        }
+        $remaining = $keptExisting + count($newFiles);
+        if ($remaining > 10) {
+            $errors['images'] = 'Chỉ được tối đa 10 ảnh.';
+        } elseif ($remaining === 0) {
+            $errors['images'] = 'Hãy chọn ít nhất 1 ảnh thiết bị.';
         } else {
-            try {
-                image_upload_extension($imageFile, 'image', 'Ảnh thiết bị', true);
-            } catch (ApiException $exception) {
-                $message = $exception->errors['image'] ?? '';
-                // Đề gộp chung một câu cho ảnh sai định dạng hoặc quá dung lượng.
-                if (str_contains($message, 'jpg') || str_contains($message, '2MB')) {
-                    $errors['image'] = 'Ảnh phải là jpg, jpeg, png, gif và không quá 2MB.';
-                } else {
-                    $errors['image'] = $message;
+            foreach ($newFiles as $file) {
+                try {
+                    image_upload_extension($file, 'images', 'Ảnh thiết bị', true);
+                } catch (ApiException $exception) {
+                    // Đề gộp chung một câu cho ảnh sai định dạng hoặc quá dung lượng.
+                    $errors['images'] = 'Ảnh phải là jpg, jpeg, png, gif và không quá 2MB.';
+                    break;
                 }
             }
         }
@@ -268,10 +296,38 @@ class DeviceController
         return $exception;
     }
 
-    private function image_file(array $files): array
+    /**
+     * Đọc danh sách id ảnh cũ được chọn xóa; id không thuộc thiết bị đang sửa thì bỏ qua.
+     *
+     * @return int[]
+     */
+    private function delete_image_ids(array $input, array $existing): array
     {
-        $file = $files['image'] ?? null;
-        return is_array($file) ? $file : ['error' => UPLOAD_ERR_NO_FILE];
+        $raw = $input['delete_image_ids'] ?? [];
+        if ($raw === null || $raw === '') {
+            return [];
+        }
+        if (!is_array($raw)) {
+            $raw = [$raw];
+        }
+
+        $existingIds = array_map(static fn (array $image): int => $image['id'], $existing['images']);
+        $ids = [];
+        foreach ($raw as $value) {
+            if (
+                (!is_int($value) && !is_string($value))
+                || filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+            ) {
+                throw new ApiException(422, 'Dữ liệu chưa hợp lệ.', [
+                    'images' => 'Ảnh thiết bị không hợp lệ.',
+                ]);
+            }
+            $imageId = (int) $value;
+            if (in_array($imageId, $existingIds, true)) {
+                $ids[] = $imageId;
+            }
+        }
+        return array_values(array_unique($ids));
     }
 
     private function type_filter(array $query): ?int

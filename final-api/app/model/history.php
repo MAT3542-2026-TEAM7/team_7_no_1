@@ -4,8 +4,11 @@ declare(strict_types=1);
 // Model lịch sử mượn: chỉ truy vấn DB, không đọc $_GET và không xuất JSON.
 class HistoryModel
 {
-    public function __construct(private PDO $db)
+    protected PDO $db;
+
+    public function __construct(PDO $db)
     {
+        $this->db = $db;
     }
 
     /**
@@ -14,28 +17,7 @@ class HistoryModel
      */
     public function search(string $deviceKeyword, string $borrowerKeyword, array $pagination): array
     {
-        $conditions = [];
-        $params = [];
-
-        if ($deviceKeyword !== '') {
-            $pattern = '%' . $this->escapeLike($deviceKeyword) . '%';
-            $conditions[] = "(d.code LIKE :device_code ESCAPE '!' OR d.name LIKE :device_name ESCAPE '!')";
-            $params['device_code'] = $pattern;
-            $params['device_name'] = $pattern;
-        }
-
-        if ($borrowerKeyword !== '') {
-            $pattern = '%' . $this->escapeLike($borrowerKeyword) . '%';
-            $conditions[] = "(u.name LIKE :borrower_name ESCAPE '!' OR u.email LIKE :borrower_email ESCAPE '!')";
-            $params['borrower_name'] = $pattern;
-            $params['borrower_email'] = $pattern;
-        }
-
-        $from = ' FROM transactions t '
-            . 'JOIN devices d ON d.id = t.device_id '
-            . 'JOIN users u ON u.id = t.user_id '
-            . 'JOIN classrooms c ON c.id = t.classroom_id';
-        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        [$from, $where, $params] = $this->queryParts($deviceKeyword, $borrowerKeyword);
 
         $count = $this->db->prepare('SELECT COUNT(*)' . $from . $where);
         $count->execute($params);
@@ -67,6 +49,38 @@ class HistoryModel
                 'total_pages' => max(1, (int) ceil($total / $pagination['per_page'])),
             ],
         ];
+    }
+
+    /**
+     * Dựng FROM / WHERE / tham số dùng chung cho danh sách (history.php) và Export CSV.
+     *
+     * @return array{0: string, 1: string, 2: array<string, string>}
+     */
+    protected function queryParts(string $deviceKeyword, string $borrowerKeyword): array
+    {
+        $conditions = [];
+        $params = [];
+
+        if ($deviceKeyword !== '') {
+            $pattern = '%' . $this->escapeLike($deviceKeyword) . '%';
+            $conditions[] = "(d.code LIKE :device_code ESCAPE '!' OR d.name LIKE :device_name ESCAPE '!')";
+            $params['device_code'] = $pattern;
+            $params['device_name'] = $pattern;
+        }
+
+        if ($borrowerKeyword !== '') {
+            $pattern = '%' . $this->escapeLike($borrowerKeyword) . '%';
+            $conditions[] = "(u.name LIKE :borrower_name ESCAPE '!' OR u.email LIKE :borrower_email ESCAPE '!')";
+            $params['borrower_name'] = $pattern;
+            $params['borrower_email'] = $pattern;
+        }
+
+        $from = ' FROM transactions t '
+            . 'JOIN devices d ON d.id = t.device_id '
+            . 'JOIN users u ON u.id = t.user_id '
+            . 'JOIN classrooms c ON c.id = t.classroom_id';
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        return [$from, $where, $params];
     }
 
     private function escapeLike(string $keyword): string

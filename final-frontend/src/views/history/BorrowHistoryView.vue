@@ -8,6 +8,10 @@ import api, { ApiError } from '@/services/api.js'
 
 const router = useRouter()
 
+// Cùng địa chỉ API với src/services/api.js; nút Export CSV là liên kết tải tệp trực tiếp
+// (trình duyệt gửi kèm cookie phiên) nên không đi qua hàm gọi JSON của api.js.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/+$/, '')
+
 const deviceKeyword = ref('')
 const borrowerKeyword = ref('')
 const page = ref(1)
@@ -16,6 +20,16 @@ const items = ref([])
 const pagination = reactive({ total: 0, total_pages: 1 })
 const loading = ref(false)
 const message = ref('')
+
+// Gửi đúng bộ lọc đang nhập; không gửi page / per_page vì CSV xuất tất cả bản ghi.
+const exportUrl = computed(() => {
+  const url = new URL(`${API_BASE_URL}/app/controller/history_csv.php`)
+  const device = deviceKeyword.value.trim()
+  const borrower = borrowerKeyword.value.trim()
+  if (device !== '') url.searchParams.set('q', device)
+  if (borrower !== '') url.searchParams.set('borrower', borrower)
+  return url.toString()
+})
 
 const pageNumbers = computed(() => {
   const total = Math.max(1, pagination.total_pages)
@@ -110,6 +124,7 @@ onMounted(load)
 
       <div class="btns">
         <button type="button" class="btn pri" :disabled="loading" @click="search">Tìm kiếm</button>
+        <a class="btn" :href="exportUrl" title="Xuất tất cả bản ghi thỏa bộ lọc hiện tại ra tệp CSV">Export CSV</a>
       </div>
 
       <div v-if="message" class="alert error">{{ message }}</div>

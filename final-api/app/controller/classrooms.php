@@ -111,6 +111,8 @@ class ClassroomController
         $name = is_string($input['name'] ?? null) ? trim($input['name']) : '';
         if ($name === '') {
             $errors['name'] = 'Hãy nhập tên phòng học.';
+        } elseif (!mb_check_encoding($name, 'UTF-8')) {
+            $errors['name'] = 'Tên phòng học không hợp lệ.';
         } elseif (mb_strlen($name, 'UTF-8') > 100) {
             $errors['name'] = 'Không nhập quá 100 ký tự.';
         }
@@ -127,6 +129,8 @@ class ClassroomController
         $description = is_string($input['description'] ?? null) ? trim($input['description']) : '';
         if ($description === '') {
             $errors['description'] = 'Hãy nhập mô tả chi tiết.';
+        } elseif (!mb_check_encoding($description, 'UTF-8')) {
+            $errors['description'] = 'Mô tả chi tiết không hợp lệ.';
         } elseif (mb_strlen($description, 'UTF-8') > 1000) {
             $errors['description'] = 'Không nhập quá 1000 ký tự.';
         }

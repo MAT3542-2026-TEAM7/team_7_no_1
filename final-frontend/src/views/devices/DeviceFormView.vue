@@ -30,9 +30,11 @@ const loading = ref(false)
 const blocked = ref(false)
 
 const types = ref([])
-const existingImage = ref('')
-const imageFile = ref(null)
-const imagePreview = ref('')
+const existingImages = ref([]) // ảnh đang có khi sửa: [{ id, file_name }]
+const newFiles = ref([]) // ảnh mới chọn (File[])
+const newPreviews = ref([]) // [{ file, url }]
+const deleteImageIds = ref([]) // id ảnh cũ được tích Xóa
+const fileInput = ref(null)
 const doneMessage = ref('')
 
 const title = computed(() => (isEdit.value ? 'Thiết bị > Sửa' : 'Thiết bị > Đăng ký'))
@@ -44,6 +46,23 @@ const selectedType = computed(() =>
 const selectedTypeLabel = computed(() =>
   selectedType.value ? `${selectedType.value.code} – ${selectedType.value.name}` : '',
 )
+
+const keptExistingImages = computed(() =>
+  existingImages.value.filter((image) => !deleteImageIds.value.includes(image.id)),
+)
+// Ảnh sẽ lưu sau khi xác nhận: ảnh cũ không tích Xóa + ảnh mới chọn.
+const previewList = computed(() => [
+  ...keptExistingImages.value.map((image) => ({
+    key: `existing-${image.id}`,
+    src: api.assetUrl('device', image.file_name),
+    name: image.file_name,
+  })),
+  ...newPreviews.value.map((preview) => ({
+    key: `new-${preview.url}`,
+    src: preview.url,
+    name: preview.file.name,
+  })),
+])
 
 function clearErrors() {
   Object.keys(errors).forEach((key) => delete errors[key])
@@ -81,18 +100,26 @@ function onTypeChange() {
   }
 }
 
-function onFileChange(event) {
-  const file = event.target.files?.[0] || null
-  imageFile.value = file
-  if (imagePreview.value.startsWith('blob:')) {
-    URL.revokeObjectURL(imagePreview.value)
+function revokeNewPreviews() {
+  newPreviews.value.forEach((preview) => URL.revokeObjectURL(preview.url))
+}
+
+function onFilesChange(event) {
+  const files = Array.from(event.target.files || [])
+  revokeNewPreviews()
+  newFiles.value = files
+  newPreviews.value = files.map((file) => ({ file, url: URL.createObjectURL(file) }))
+  delete errors.images
+}
+
+function clearNewFiles() {
+  revokeNewPreviews()
+  newFiles.value = []
+  newPreviews.value = []
+  if (fileInput.value) {
+    fileInput.value.value = ''
   }
-  if (file) {
-    imagePreview.value = URL.createObjectURL(file)
-  } else {
-    imagePreview.value = existingImage.value ? api.assetUrl('device', existingImage.value) : ''
-  }
-  delete errors.image
+  delete errors.images
 }
 
 function buildFormData() {
@@ -102,8 +129,9 @@ function buildFormData() {
   data.append('name', form.name)
   data.append('description', form.description)
   data.append('available_flag', form.available_flag ? '1' : '0')
-  if (imageFile.value) {
-    data.append('image', imageFile.value)
+  newFiles.value.forEach((file) => data.append('images[]', file))
+  if (isEdit.value) {
+    deleteImageIds.value.forEach((id) => data.append('delete_image_ids[]', String(id)))
   }
   return data
 }
@@ -179,8 +207,11 @@ async function loadExisting() {
     form.name = data.name
     form.description = data.description
     form.available_flag = Boolean(data.available_flag)
-    existingImage.value = data.image || ''
-    imagePreview.value = existingImage.value ? api.assetUrl('device', existingImage.value) : ''
+    existingImages.value = (Array.isArray(data.images) ? data.images : []).map((image) => ({
+      id: Number(image.id),
+      file_name: image.file_name,
+    }))
+    deleteImageIds.value = []
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       redirectToLogin()
@@ -209,9 +240,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  if (imagePreview.value.startsWith('blob:')) {
-    URL.revokeObjectURL(imagePreview.value)
-  }
+  revokeNewPreviews()
 })
 </script>
 
@@ -322,25 +351,66 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="fr">
-          <label for="image">Ảnh thiết bị</label>
+          <label for="images">Ảnh thiết bị</label>
           <div class="ctl">
-            <div v-if="imagePreview" class="img">
-              <img :src="imagePreview" alt="Ảnh thiết bị">
-            </div>
             <template v-if="step === 'input'">
+              <div v-if="isEdit && existingImages.length" class="img-list">
+                <div v-for="image in existingImages" :key="image.id" class="img-item">
+                  <div class="img" :class="{ removing: deleteImageIds.includes(image.id) }">
+                    <img :src="api.assetUrl('device', image.file_name)" :alt="'Ảnh thiết bị ' + image.file_name">
+                  </div>
+                  <label class="chk">
+                    <input
+                      v-model="deleteImageIds"
+                      type="checkbox"
+                      :value="image.id"
+                      :disabled="loading"
+                    >
+                    Xóa
+                  </label>
+                </div>
+              </div>
+
+              <div v-if="newPreviews.length" class="img-list">
+                <div v-for="preview in newPreviews" :key="preview.url" class="img-item">
+                  <div class="img">
+                    <img :src="preview.url" :alt="preview.file.name">
+                  </div>
+                  <span class="img-name" :title="preview.file.name">{{ preview.file.name }}</span>
+                </div>
+              </div>
+
               <input
-                id="image"
+                id="images"
+                ref="fileInput"
                 type="file"
-                accept=".jpg,.jpeg,.png,.gif,image/*"
+                accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
+                multiple
                 :disabled="loading"
-                @change="onFileChange"
+                @change="onFilesChange"
               >
+              <button
+                v-if="newFiles.length"
+                type="button"
+                class="btn"
+                :disabled="loading"
+                @click="clearNewFiles"
+              >
+                Bỏ chọn ảnh mới
+              </button>
               <p class="field-hint">
-                {{ isEdit ? 'Bỏ trống để giữ ảnh cũ. ' : 'Bắt buộc 1 ảnh. ' }}
-                Định dạng jpg, jpeg, png, gif · tối đa 2MB.
+                Chọn nhiều ảnh cùng lúc (tối đa 10 ảnh). Mỗi ảnh jpg, jpeg, png, gif · tối đa 2MB.
+                <template v-if="isEdit">Tích Xóa để bỏ ảnh đang có; phải còn ít nhất 1 ảnh.</template>
               </p>
             </template>
-            <p v-if="errors.image" class="field-error">{{ errors.image }}</p>
+            <div v-else-if="previewList.length" class="img-list">
+              <div v-for="preview in previewList" :key="preview.key" class="img-item">
+                <div class="img">
+                  <img :src="preview.src" :alt="preview.name">
+                </div>
+              </div>
+            </div>
+            <p v-if="errors.images" class="field-error">{{ errors.images }}</p>
           </div>
         </div>
 
@@ -384,10 +454,14 @@ onBeforeUnmount(() => {
         <div class="fr">
           <label>Ảnh thiết bị</label>
           <div class="ctl">
-            <div class="img">
-              <img v-if="imagePreview" :src="imagePreview" alt="Ảnh thiết bị">
-              <span v-else>Chưa có ảnh</span>
+            <div v-if="previewList.length" class="img-list">
+              <div v-for="preview in previewList" :key="preview.key" class="img-item">
+                <div class="img">
+                  <img :src="preview.src" :alt="preview.name">
+                </div>
+              </div>
             </div>
+            <span v-else>Chưa có ảnh</span>
           </div>
         </div>
 
@@ -437,5 +511,28 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: 12px;
   color: #5b7a93;
+}
+.img-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-basis: 100%;
+}
+.img-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.img-item .img.removing {
+  opacity: 0.3;
+}
+.img-name {
+  max-width: 120px;
+  overflow: hidden;
+  font-size: 12px;
+  color: #5b7a93;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>
